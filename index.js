@@ -1,6 +1,5 @@
 import http from 'http';
 const page=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>VibeBox</title><link rel=manifest href=/manifest.json><meta name=theme-color content=#e50914>
-<meta property="og:title" content="VibeBox"><meta property="og:description" content="Free full movies, upload your own, trailers">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:Arial}
 header{position:sticky;top:0;background:#111;padding:12px;display:flex;gap:8px;align-items:center;z-index:2}
@@ -16,10 +15,10 @@ input{flex:1;padding:11px;border-radius:20px;border:0;background:#222;color:#fff
 .card div{padding:8px;font-size:14px}.rate{color:#ffc107}.heart{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);border-radius:50%;padding:5px 8px;z-index:1}
 .tag{position:absolute;top:6px;left:6px;background:#00c853;color:#000;font-weight:bold;border-radius:6px;padding:3px 7px;font-size:12px;z-index:1}
 #box{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);padding:18px;z-index:5;overflow:auto}
-iframe,video{width:100%;height:230px;border:0;border-radius:12px;background:#000}
+iframe,video{width:100%;height:260px;border:0;border-radius:12px;background:#000}
 button,a.btn{display:block;text-align:center;background:#e50914;color:#fff;border:0;padding:13px;border-radius:10px;margin:10px 0;font-weight:bold;width:100%;text-decoration:none}
-.close{background:#333}.wa{background:#25D366;color:#000}.gold{background:linear-gradient(90deg,#ffc107,#ff9800);color:#000}.green{background:#00c853;color:#000}.purple{background:#7c4dff}
-.ep{background:#222;text-align:left}.stars{font-size:34px;letter-spacing:6px}.stars span{cursor:pointer}
+.close{background:#333}.wa{background:#25D366;color:#000}.gold{background:linear-gradient(90deg,#ffc107,#ff9800);color:#000}.purple{background:#7c4dff}
+.ep{background:#222;text-align:left}.stars{font-size:34px;letter-spacing:6px}
 textarea{width:100%;padding:12px;border-radius:10px;border:0;background:#222;color:#fff}
 .btns{padding:0 14px}.btns button{margin:8px 0}#install{display:none;background:#333}#loginBtn{background:#222}#shareBtn{background:#25D366;color:#000}
 </style></head><body>
@@ -34,29 +33,23 @@ textarea{width:100%;padding:12px;border-radius:10px;border:0;background:#222;col
 <button style=background:#333 onclick=notifyMe()>🔔 Turn On New Movie Alerts</button>
 <button id=loginBtn onclick=login()>👤 Login</button>
 </div>
-<div id=uploadBox></div>
-<div id=freeBox></div>
-<div id=continueBox></div>
-<div id=topBox></div>
+<div id=uploadBox></div><div id=freeBox></div><div id=continueBox></div><div id=topBox></div>
 <div class=cats id=cats></div>
 <h2 id=title>🔥 Trending</h2><div class=grid id=grid><p style=padding:14px>⏳ Loading...</p></div><div id=box></div>
 <script>
 var cat="All",user=localStorage.getItem("user")||"",list=JSON.parse(localStorage.getItem("list")||"[]"),cont=JSON.parse(localStorage.getItem("cont")||"[]"),ratings=JSON.parse(localStorage.getItem("ratings")||"{}"),comments=JSON.parse(localStorage.getItem("comments")||"{}"),results=[],trending=[],uploads=[],timer,cur=null;
 var FREE=[
-{t:"Sintel (Full Movie)",y:2010,r:8.4,img:"https://placehold.co/300x450/6a1b9a/ffffff/png?text=Sintel",v:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",desc:"Full movie, free."},
-{t:"Big Buck Bunny (Full)",y:2008,r:8.1,img:"https://placehold.co/300x450/2e7d32/ffffff/png?text=Bunny",v:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",desc:"Full movie, free."},
-{t:"Tears of Steel (Full)",y:2012,r:7.8,img:"https://placehold.co/300x450/283593/ffffff/png?text=Steel",v:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",desc:"Full movie, free."},
-{t:"Elephants Dream (Full)",y:2006,r:7.5,img:"https://placehold.co/300x450/ef6c00/ffffff/png?text=Dream",v:"https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",desc:"Full movie, free."},
-{t:"Night of the Living Dead",y:1968,r:7.9,img:"https://placehold.co/300x450/000000/ffffff/png?text=Zombies",embed:"https://archive.org/embed/night_of_the_living_dead",desc:"Public domain, full free."},
-{t:"Charade",y:1963,r:7.9,img:"https://placehold.co/300x450/ad1457/ffffff/png?text=Charade",embed:"https://archive.org/embed/Charade_1963",desc:"Public domain, full free."},
-{t:"His Girl Friday",y:1940,r:7.8,img:"https://placehold.co/300x450/00838f/ffffff/png?text=Friday",embed:"https://archive.org/embed/his_girl_friday",desc:"Public domain, full free."},
-{t:"Plan 9 from Outer Space",y:1959,r:4.0,img:"https://placehold.co/300x450/4527a0/ffffff/png?text=Plan+9",embed:"https://archive.org/embed/Plan_9_from_Outer_Space_1959",desc:"Public domain, full free."}
+{t:"Sintel (Full Movie)",y:2010,r:8.4,img:"https://placehold.co/300x450/6a1b9a/ffffff/png?text=Sintel",embed:"https://archive.org/embed/Sintel",desc:"Gusa play ▶ Full movie, free."},
+{t:"Big Buck Bunny (Full)",y:2008,r:8.1,img:"https://placehold.co/300x450/2e7d32/ffffff/png?text=Bunny",embed:"https://archive.org/embed/BigBuckBunny_124",desc:"Gusa play ▶ Full movie, free."},
+{t:"Night of the Living Dead",y:1968,r:7.9,img:"https://placehold.co/300x450/000000/ffffff/png?text=Zombies",embed:"https://archive.org/embed/night_of_the_living_dead",desc:"Gusa play ▶ Public domain full."},
+{t:"Charade",y:1963,r:7.9,img:"https://placehold.co/300x450/ad1457/ffffff/png?text=Charade",embed:"https://archive.org/embed/Charade_1963",desc:"Gusa play ▶ Public domain full."},
+{t:"His Girl Friday",y:1940,r:7.8,img:"https://placehold.co/300x450/00838f/ffffff/png?text=Friday",embed:"https://archive.org/embed/his_girl_friday",desc:"Gusa play ▶ Public domain full."},
+{t:"Plan 9 from Outer Space",y:1959,r:4.0,img:"https://placehold.co/300x450/4527a0/ffffff/png?text=Plan+9",embed:"https://archive.org/embed/Plan_9_from_Outer_Space_1959",desc:"Gusa play ▶ Public domain full."}
 ];
 function db(){return new Promise(function(res){var r=indexedDB.open("vibebox",1);r.onupgradeneeded=function(){r.result.createObjectStore("videos",{keyPath:"t"})};r.onsuccess=function(){res(r.result)}})}
 async function loadUploads(){try{var d=await db();var tx=d.transaction("videos").objectStore("videos").getAll();tx.onsuccess=function(){uploads=tx.result.map(function(x){return{t:x.t,y:"Mine",r:"-",img:"https://placehold.co/300x450/7c4dff/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:URL.createObjectURL(x.blob),desc:"Uploaded by you 📤"}});renderRows()}}catch(e){}}
-async function uploadMovie(input){var f=input.files[0];if(!f)return;var name=prompt("Movie name:",f.name.replace(/\\.[^.]+$/,""))||f.name;
-alert("⏳ Uploading "+name+"... subiri");
-try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").put({t:name,blob:f});setTimeout(function(){loadUploads();alert("✅ "+name+" imeingia My Uploads!")},800)}catch(e){alert("Upload failed, file ni kubwa sana?")}}
+async function uploadMovie(input){var f=input.files[0];if(!f)return;var name=prompt("Movie name:",f.name.replace(/\\.[^.]+$/,""))||f.name;alert("⏳ Uploading "+name);
+try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").put({t:name,blob:f});setTimeout(function(){loadUploads();alert("✅ Imeingia My Uploads!")},800)}catch(e){alert("Upload failed")}}
 async function deleteUpload(t){var d=await db();d.transaction("videos","readwrite").objectStore("videos").delete(t);closeBox();loadUploads()}
 function shareApp(){var t="🔥 VibeBox - Free full movies!";if(navigator.share)navigator.share({title:"VibeBox",text:t,url:location.origin}).catch(function(){});else window.open("https://wa.me/?text="+encodeURIComponent(t+" "+location.origin))}
 function shareMovie(t){window.open("https://wa.me/?text="+encodeURIComponent("🎬 "+t+" iko VibeBox: "+location.origin))}
@@ -79,7 +72,7 @@ title.textContent="🔍 Searching "+s+"...";timer=setTimeout(async function(){tr
 title.textContent="🔍 Results for "+s;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"r")}).join(""):"<p style=padding:14px>No movie found.</p>"}catch(e){}},600)}
 function getM(i,src){return src=="f"?FREE[i]:src=="u"?uploads[i]:src=="c"?cont[i]:src=="t"?trending[i]:src=="x"?cur:results[i]}
 function toggleList(i,src){var t=getM(i,src).t;list=list.includes(t)?list.filter(function(x){return x!=t}):list.concat(t);localStorage.setItem("list",JSON.stringify(list));show()}
-async function openM(i,src){var m=getM(i,src);cur=m;cur.src=src;
+async function openM(i,src){var m=getM(i,src);cur=m;
 box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2><p>⏳ Loading...</p><button class=close onclick=closeBox()>Close</button>';
 var eps=[];
 if(m.id&&!m.v&&!m.embed){try{var r=await fetch("/api/meta?type="+(m.type=="Series"?"series":"movie")+"&id="+m.id);var d=await r.json();m.yt=d.yt;m.desc=d.desc||m.desc;eps=d.eps||[]}catch(e){}}
@@ -88,7 +81,6 @@ var epHtml=eps.length?'<h3>📺 Episodes ('+eps.length+')</h3>'+eps.slice(0,30).
 var my=ratings[m.t]||0,stars=[1,2,3,4,5].map(function(n){return '<span onclick=rate('+n+')>'+(n<=my?"⭐":"☆")+'</span>'}).join("");
 var com=(comments[m.t]||[]).map(function(c){return '<p>💬 '+c+'</p>'}).join("");
 box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+'</p><p>'+(m.desc||"")+'</p>'+epHtml+
-(src=="f"&&m.v?'<a class="btn green" href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Full Movie</a>':"")+
 (src=="u"?'<button style=background:#c62828 onclick="deleteUpload(cur.t)">🗑 Delete My Upload</button>':"")+
 '<h3>Rate this movie</h3><div class=stars>'+stars+'</div>'+com+
 '<textarea id=comBox placeholder="Write a comment..."></textarea><button onclick=addComment()>💬 Post Comment</button>'+
@@ -120,7 +112,6 @@ let yt=(m.trailers&&m.trailers[0]&&m.trailers[0].source)||(m.trailerStreams&&m.t
 let eps=(m.videos||[]).map(v=>({s:v.season,e:v.episode,t:v.title||v.name||''}));
 res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({yt:yt,desc:m.description||'',eps:eps}))
 }catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('{"yt":"","eps":[]}')}}
-if(u.pathname=='/download'){try{let r=await fetch(u.searchParams.get('u'));let b=Buffer.from(await r.arrayBuffer());res.writeHead(200,{'content-type':'video/mp4','content-disposition':'attachment; filename="'+(u.searchParams.get('name')||'movie.mp4')+'"'});return res.end(b)}catch(e){res.writeHead(500);return res.end('Failed')}}
 if(u.pathname=='/manifest.json'){res.writeHead(200,{'content-type':'application/manifest+json'});return res.end(JSON.stringify({name:'VibeBox',short_name:'VibeBox',start_url:'/',scope:'/',display:'standalone',background_color:'#0b0b10',theme_color:'#e50914',icons:[{src:'https://placehold.co/192x192/e50914/ffffff/png?text=V',sizes:'192x192',type:'image/png',purpose:'any'},{src:'https://placehold.co/512x512/e50914/ffffff/png?text=V',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}))}
 if(u.pathname=='/sw.js'){res.writeHead(200,{'content-type':'text/javascript'});return res.end("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})")}
 res.writeHead(200,{'content-type':'text/html;charset=utf-8'});res.end(page)
