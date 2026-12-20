@@ -27,7 +27,7 @@ textarea{width:100%;padding:12px;border-radius:10px;border:0;background:#222;col
 <div class=btns>
 <button id=install>📲 Install VibeBox App</button>
 <button id=shareBtn onclick=shareApp()>💬 Share VibeBox to Friends</button>
-<button class=purple onclick=fileInput.click()>📤 Upload My Movie (Cloud)</button>
+<button class=purple id=upBtn onclick=fileInput.click()>📤 Upload My Movie (Cloud)</button>
 <input type=file id=fileInput accept="video/*" style=display:none onchange=uploadMovie(this)>
 <button style=background:#00838f onclick=addByLink()>🔗 Add Movie by Link</button>
 <button class=gold onclick=premium()>👑 VibeBox Premium - KSh 199/month</button>
@@ -41,44 +41,30 @@ textarea{width:100%;padding:12px;border-radius:10px;border:0;background:#222;col
 <script>
 var cat="All",user=localStorage.getItem("user")||"",list=JSON.parse(localStorage.getItem("list")||"[]"),cont=JSON.parse(localStorage.getItem("cont")||"[]"),ratings=JSON.parse(localStorage.getItem("ratings")||"{}"),comments=JSON.parse(localStorage.getItem("comments")||"{}"),custom=JSON.parse(localStorage.getItem("customFree")||"[]"),cloud=JSON.parse(localStorage.getItem("cloud")||"[]"),results=[],trending=[],uploads=[],timer,cur=null,isAdmin=localStorage.getItem("admin")=="1";
 function F(t,y,r,id){return{t:t,y:y,r:r,img:"https://archive.org/services/img/"+id,embed:"https://archive.org/embed/"+id,desc:"Gusa play ▶ Full movie, free."}}
-var FREE=[
-F("Sintel",2010,8.4,"Sintel"),F("Big Buck Bunny",2008,8.1,"BigBuckBunny_124"),
-F("Elephants Dream",2006,7.5,"ElephantsDream"),F("Night of the Living Dead",1968,7.9,"night_of_the_living_dead"),
-F("Charade",1963,7.9,"Charade_1963"),F("His Girl Friday",1940,7.8,"his_girl_friday"),
-F("Plan 9 from Outer Space",1959,4.0,"Plan_9_from_Outer_Space_1959"),
-F("Nosferatu",1922,7.9,"Nosferatu_most_complete_version_93_mins."),
-F("The Phantom of the Opera",1925,7.5,"the_phantom_of_the_opera"),
-F("Steamboat Willie",1928,7.8,"Steamboat_Willie"),
-F("A Trip to the Moon",1902,8.2,"a-trip-to-the-moon"),
-F("The General",1926,8.1,"TheGeneral1926"),
-F("Metropolis",1927,8.3,"Metropolis_1927"),
-F("The Kid",1921,8.2,"TheKid_1921"),
-F("Sherlock Jr.",1924,8.2,"SherlockJr"),
-F("Carnival of Souls",1962,7.0,"CarnivalOfSouls"),
-F("House on Haunted Hill",1959,6.8,"House_On_Haunted_Hill"),
-F("The Little Shop of Horrors",1960,6.3,"TheLittleShopOfHorrors")
-].concat(custom);
+var FREE=[F("Sintel",2010,8.4,"Sintel"),F("Big Buck Bunny",2008,8.1,"BigBuckBunny_124"),F("Elephants Dream",2006,7.5,"ElephantsDream"),F("Night of the Living Dead",1968,7.9,"night_of_the_living_dead"),F("Charade",1963,7.9,"Charade_1963"),F("His Girl Friday",1940,7.8,"his_girl_friday"),F("Plan 9 from Outer Space",1959,4.0,"Plan_9_from_Outer_Space_1959"),F("Nosferatu",1922,7.9,"Nosferatu_most_complete_version_93_mins."),F("The Phantom of the Opera",1925,7.5,"the_phantom_of_the_opera"),F("Steamboat Willie",1928,7.8,"Steamboat_Willie"),F("A Trip to the Moon",1902,8.2,"a-trip-to-the-moon"),F("The General",1926,8.1,"TheGeneral1926"),F("Metropolis",1927,8.3,"Metropolis_1927"),F("The Kid",1921,8.2,"TheKid_1921"),F("Sherlock Jr.",1924,8.2,"SherlockJr"),F("Carnival of Souls",1962,7.0,"CarnivalOfSouls"),F("House on Haunted Hill",1959,6.8,"House_On_Haunted_Hill"),F("The Little Shop of Horrors",1960,6.3,"TheLittleShopOfHorrors")].concat(custom);
 function admin(){if(!isAdmin){var p=prompt("👑 Admin password:");if(p!="2540")return alert("Wrong password");isAdmin=true;localStorage.setItem("admin","1")}
-var a=prompt("👑 ADMIN\\n1 = Add Free Movie (Archive ID)\\n2 = Add Movie by Video Link\\n3 = Clear My Uploads\\n4 = Logout Admin");
-if(a=="1"){var t=prompt("Movie title:");var id=prompt("Archive.org ID (mfano: Sintel):");if(t&&id){custom.push(F(t,"",8,id));localStorage.setItem("customFree",JSON.stringify(custom));alert("✅ Imeongezwa! Refresh")}}
-if(a=="2")addByLink();
-if(a=="3"){cloud=[];localStorage.setItem("cloud","[]");loadUploads();alert("✅ Cleared")}
-if(a=="4"){isAdmin=false;localStorage.removeItem("admin");alert("Logged out")}}
+var a=prompt("👑 ADMIN\\n1 = Add Free Movie\\n2 = Add by Link\\n3 = Clear Uploads\\n4 = Logout");
+if(a=="1"){var t=prompt("Movie title:");var id=prompt("Archive.org ID:");if(t&&id){custom.push(F(t,"",8,id));localStorage.setItem("customFree",JSON.stringify(custom));alert("✅ Refresh")}}
+if(a=="2")addByLink();if(a=="3"){cloud=[];localStorage.setItem("cloud","[]");loadUploads()}
+if(a=="4"){isAdmin=false;localStorage.removeItem("admin")}}
 function addByLink(){var t=prompt("Movie title:");if(!t)return;var u=prompt("Video link (.mp4):");if(!u)return;
-cloud.push({t:t,v:u});localStorage.setItem("cloud",JSON.stringify(cloud));loadUploads();alert("✅ "+t+" imeingia My Uploads")}
+cloud.push({t:t,v:u});localStorage.setItem("cloud",JSON.stringify(cloud));loadUploads();alert("✅ Imeingia")}
 function db(){return new Promise(function(res){var r=indexedDB.open("vibebox",1);r.onupgradeneeded=function(){r.result.createObjectStore("videos",{keyPath:"t"})};r.onsuccess=function(){res(r.result)}})}
 async function loadUploads(){var local=[];
 try{var d=await db();var tx=d.transaction("videos").objectStore("videos").getAll();await new Promise(function(r){tx.onsuccess=r});
 local=tx.result.map(function(x){return{t:x.t,y:"Mine",r:"-",img:"https://placehold.co/300x450/7c4dff/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:URL.createObjectURL(x.blob),desc:"Uploaded by you 📤"}})}catch(e){}
-uploads=cloud.map(function(x){return{t:x.t,y:"Cloud ☁️",r:"-",img:"https://placehold.co/300x450/00838f/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:x.v,desc:"Cloud movie ☁️ Share link: "+x.v}}).concat(local);renderRows()}
+uploads=cloud.map(function(x){return{t:x.t,y:"Cloud ☁️",r:"-",img:"https://placehold.co/300x450/00838f/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:x.v,desc:"Cloud ☁️ "+x.v}}).concat(local);renderRows()}
 async function uploadMovie(input){var f=input.files[0];if(!f)return;var name=prompt("Movie name:",f.name.replace(/\\.[^.]+$/,""))||f.name;
-alert("⏳ Uploading "+name+" to cloud... subiri, usifunge");
+upBtn.textContent="⏳ Uploading "+name+"...";
+try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").put({t:name,blob:f})}catch(e){}
+loadUploads();
 try{var fd=new FormData();fd.append("reqtype","fileupload");fd.append("fileToUpload",f);
-var r=await fetch("https://catbox.moe/user/api.php",{method:"POST",body:fd});var url=(await r.text()).trim();
+var ctl=new AbortController();setTimeout(function(){ctl.abort()},25000);
+var r=await fetch("https://catbox.moe/user/api.php",{method:"POST",body:fd,signal:ctl.signal});var url=(await r.text()).trim();
 if(url.startsWith("http")){cloud.push({t:name,v:url});localStorage.setItem("cloud",JSON.stringify(cloud));loadUploads();
-prompt("✅ Cloud imefanya! Copy link utumie marafiki, waweke kwa Add by Link:",url);return}}catch(e){}
-try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").put({t:name,blob:f});
-setTimeout(function(){loadUploads();alert("✅ Imehifadhiwa kwa simu yako (cloud imekataa)")},800)}catch(e){alert("Upload failed")}}
+upBtn.textContent="📤 Upload My Movie (Cloud)";prompt("✅ Cloud imefanya! Copy link:",url);return}}catch(e){}
+upBtn.textContent="📤 Upload My Movie (Cloud)";loadUploads();
+alert("✅ "+name+" imehifadhiwa kwa My Uploads (cloud imekataa, iko kwa simu yako)")}
 async function deleteUpload(t){cloud=cloud.filter(function(x){return x.t!=t});localStorage.setItem("cloud",JSON.stringify(cloud));
 try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").delete(t)}catch(e){}closeBox();loadUploads()}
 function shareApp(){var t="🔥 VibeBox - Free full movies!";if(navigator.share)navigator.share({title:"VibeBox",text:t,url:location.origin}).catch(function(){});else window.open("https://wa.me/?text="+encodeURIComponent(t+" "+location.origin))}
