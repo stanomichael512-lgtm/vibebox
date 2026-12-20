@@ -15,7 +15,7 @@ video{width:100%;border-radius:12px;background:#000}
 button,a.btn{display:block;text-align:center;background:#e50914;color:#fff;border:0;padding:13px;border-radius:10px;margin:10px 0;text-decoration:none;font-weight:bold;width:100%}
 .close{background:#333}.ep{background:#222;text-align:left}#install,#loginBtn{margin:10px 14px;width:calc(100% - 28px)}#install{display:none}#loginBtn{background:#222}
 </style></head><body>
-<header><div class=logo>Vibe<span>Box</span></div><input id=q placeholder="Search Anaconda..." oninput=search()></header>
+<header><div class=logo>Vibe<span>Box</span></div><input id=q placeholder="Search Spider-Man..." oninput=search()></header>
 <div class=hero><h1>Movies & Series</h1><p id=welcome>Search any movie in the world</p></div>
 <button id=install>📲 Install VibeBox App</button>
 <button id=loginBtn onclick=login()>👤 Login</button>
@@ -42,14 +42,14 @@ function poster(m){return m.img||"https://placehold.co/300x450/"+m.col+"/ffffff/
 ["All","Movies","Series","Action","Comedy","Animation","❤️ My List"].forEach(function(c){cats.innerHTML+='<button class="'+(c=="All"?"on":"")+'" onclick=setCat(this,\\''+c+'\\')>'+c+'</button>'});
 function setCat(b,c){cat=c;q.value="";document.querySelectorAll(".cats button").forEach(function(x){x.className=""});b.className="on";title.textContent=c=="All"?"🔥 Trending":c;show()}
 function match(m){if(cat=="All")return 1;if(cat=="Movies")return m.type=="Movie";if(cat=="Series")return m.type=="Series";if(cat=="❤️ My List")return list.includes(m.t);return m.c==cat}
-function card(m,i,src){return '<div class=card><span class=heart onclick="event.stopPropagation();toggleList(\\''+m.t.replace(/'/g,"")+'\\')">'+(list.includes(m.t)?"❤️":"🤍")+'</span><div onclick=openM('+i+',\\''+src+'\\') style=padding:0><img src="'+poster(m)+'"><div>'+m.t+'<br><span class=rate>★ '+m.r+'</span> '+m.y+'<br>'+m.type+' • '+m.c+'</div></div></div>'}
-function show(){var h="";movies.forEach(function(m,i){if(match(m))h+=card(m,i,"local")});grid.innerHTML=h||"<p style=padding:14px>Nothing here yet.</p>"}
+function card(m,i,src){return '<div class=card><span class=heart onclick="event.stopPropagation();toggleList('+i+',\\''+src+'\\')">'+(list.includes(m.t)?"❤️":"🤍")+'</span><div onclick=openM('+i+',\\''+src+'\\') style=padding:0><img src="'+poster(m)+'"><div>'+m.t+'<br><span class=rate>★ '+m.r+'</span> '+m.y+'<br>'+m.type+' • '+m.c+'</div></div></div>'}
+function show(){grid.innerHTML=movies.map(function(m,i){return match(m)?card(m,i,"local"):""}).join("")||"<p style=padding:14px>Nothing here yet.</p>"}
 function search(){clearTimeout(timer);var s=q.value.trim();if(s.length<3){title.textContent="🔥 Trending";show();return}
-title.textContent="🔍 Searching "+s+"...";timer=setTimeout(function(){
-var sc=document.createElement("script");sc.src="https://itunes.apple.com/search?term="+encodeURIComponent(s)+"&media=movie&limit=24&callback=gotResults";document.body.appendChild(sc)},600)}
-function gotResults(d){results=d.results.filter(function(x){return x.previewUrl}).map(function(x){return{t:x.trackName,c:x.primaryGenreName,type:"Movie",y:(x.releaseDate||"").slice(0,4),r:"- ",v:x.previewUrl,img:x.artworkUrl100.replace("100x100","300x450"),desc:x.longDescription||x.shortDescription||""}});
-title.textContent="🔍 Results for "+q.value;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"api")}).join(""):"<p style=padding:14px>No movie found, try another name.</p>"}
-function toggleList(t){list=list.includes(t)?list.filter(function(x){return x!=t}):list.concat(t);localStorage.setItem("list",JSON.stringify(list));if(q.value.trim().length>=3)gotResults({results:results.map(function(m){return{trackName:m.t,primaryGenreName:m.c,releaseDate:m.y+"",previewUrl:m.v,artworkUrl100:m.img,longDescription:m.desc}})});else show()}
+title.textContent="🔍 Searching "+s+"...";timer=setTimeout(async function(){
+try{var r=await fetch("/api/search?q="+encodeURIComponent(s));results=await r.json();
+title.textContent="🔍 Results for "+s;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"api")}).join(""):"<p style=padding:14px>No movie found.</p>"}
+catch(e){grid.innerHTML="<p style=padding:14px>Search failed, check internet.</p>"}},600)}
+function toggleList(i,src){var t=(src=="api"?results[i]:movies[i]).t;list=list.includes(t)?list.filter(function(x){return x!=t}):list.concat(t);localStorage.setItem("list",JSON.stringify(list));if(q.value.trim().length>=3)grid.innerHTML=results.map(function(m,j){return card(m,j,"api")}).join("");else show()}
 function openM(i,src){var m=src=="api"?results[i]:movies[i],eps="";if(m.type=="Series"){eps="<h3>Episodes</h3>";[1,2,3].forEach(function(e){eps+='<button class=ep onclick=playEp()>▶ Episode '+e+'</button>'})}
 box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2><video id=vid controls autoplay playsinline src="'+m.v+'"></video><p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+m.c+'</p><p>'+(m.desc||"")+'</p>'+eps+'<a class=btn href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Trailer</a><button class=close onclick="box.style.display=\\'none\\'">Close</button>'}
 function playEp(){vid.currentTime=0;vid.play()}
@@ -62,6 +62,13 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 </script></body></html>`;
 http.createServer(async(req,res)=>{
 let u=new URL(req.url,'http://x');
+if(u.pathname=='/api/search'){try{
+let q=u.searchParams.get('q')||'';
+let r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=movie&entity=movie&country=US&limit=24');
+let d=await r.json();
+let out=(d.results||[]).map(x=>({t:x.trackName,c:x.primaryGenreName||'Movie',type:'Movie',y:(x.releaseDate||'').slice(0,4),r:'- ',v:x.previewUrl||'https://media.w3.org/2010/05/video/movie_300.mp4',img:(x.artworkUrl100||'').replace('100x100','300x450'),desc:x.longDescription||x.shortDescription||''}));
+res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))
+}catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('[]')}}
 if(u.pathname=='/manifest.json'){res.writeHead(200,{'content-type':'application/manifest+json'});return res.end(JSON.stringify({name:'VibeBox',short_name:'VibeBox',start_url:'/',scope:'/',display:'standalone',background_color:'#0b0b10',theme_color:'#e50914',icons:[{src:'https://placehold.co/192x192/e50914/ffffff/png?text=V',sizes:'192x192',type:'image/png',purpose:'any'},{src:'https://placehold.co/512x512/e50914/ffffff/png?text=V',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}))}
 if(u.pathname=='/sw.js'){res.writeHead(200,{'content-type':'text/javascript'});return res.end("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})")}
 if(u.pathname=='/download'){try{let r=await fetch(u.searchParams.get('u'));let b=Buffer.from(await r.arrayBuffer());res.writeHead(200,{'content-type':'video/mp4','content-disposition':'attachment; filename="'+(u.searchParams.get('name')||'movie.mp4')+'"'});return res.end(b)}catch(e){res.writeHead(500);return res.end('Download failed')}}
