@@ -11,11 +11,11 @@ input{flex:1;padding:11px;border-radius:20px;border:0;background:#222;color:#fff
 .card{background:#181820;border-radius:12px;overflow:hidden;position:relative}.card img{width:100%;height:150px;object-fit:cover}
 .card div{padding:8px;font-size:14px}.rate{color:#ffc107}.heart{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.6);border-radius:50%;padding:5px 8px;z-index:1}
 #box{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);padding:18px;z-index:5;overflow:auto}
-video{width:100%;border-radius:12px;background:#000}
+video,iframe{width:100%;height:220px;border:0;border-radius:12px;background:#000}
 button,a.btn{display:block;text-align:center;background:#e50914;color:#fff;border:0;padding:13px;border-radius:10px;margin:10px 0;text-decoration:none;font-weight:bold;width:100%}
 .close{background:#333}.ep{background:#222;text-align:left}#install,#loginBtn{margin:10px 14px;width:calc(100% - 28px)}#install{display:none}#loginBtn{background:#222}
 </style></head><body>
-<header><div class=logo>Vibe<span>Box</span></div><input id=q placeholder="Search Spider-Man..." oninput=search()></header>
+<header><div class=logo>Vibe<span>Box</span></div><input id=q placeholder="Search Avengers..." oninput=search()></header>
 <div class=hero><h1>Movies & Series</h1><p id=welcome>Search any movie in the world</p></div>
 <button id=install>📲 Install VibeBox App</button>
 <button id=loginBtn onclick=login()>👤 Login</button>
@@ -50,9 +50,9 @@ try{var r=await fetch("/api/search?q="+encodeURIComponent(s));results=await r.js
 title.textContent="🔍 Results for "+s;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"api")}).join(""):"<p style=padding:14px>No movie found.</p>"}
 catch(e){grid.innerHTML="<p style=padding:14px>Search failed, check internet.</p>"}},600)}
 function toggleList(i,src){var t=(src=="api"?results[i]:movies[i]).t;list=list.includes(t)?list.filter(function(x){return x!=t}):list.concat(t);localStorage.setItem("list",JSON.stringify(list));if(q.value.trim().length>=3)grid.innerHTML=results.map(function(m,j){return card(m,j,"api")}).join("");else show()}
-function openM(i,src){var m=src=="api"?results[i]:movies[i],eps="";if(m.type=="Series"){eps="<h3>Episodes</h3>";[1,2,3].forEach(function(e){eps+='<button class=ep onclick=playEp()>▶ Episode '+e+'</button>'})}
-box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2><video id=vid controls autoplay playsinline src="'+m.v+'"></video><p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+m.c+'</p><p>'+(m.desc||"")+'</p>'+eps+'<a class=btn href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Trailer</a><button class=close onclick="box.style.display=\\'none\\'">Close</button>'}
-function playEp(){vid.currentTime=0;vid.play()}
+function openM(i,src){var m=src=="api"?results[i]:movies[i],eps="",player=m.yt?'<iframe src="https://www.youtube.com/embed/'+m.yt+'?autoplay=1" allowfullscreen></iframe>':'<video id=vid controls autoplay playsinline src="'+m.v+'"></video>';
+if(m.type=="Series"){eps="<h3>Episodes</h3>";[1,2,3].forEach(function(e){eps+='<button class=ep>▶ Episode '+e+'</button>'})}
+box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+m.c+'</p><p>'+(m.desc||"")+'</p>'+eps+(m.v?'<a class=btn href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Trailer</a>':"")+'<button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>'}
 function login(){var n=prompt("Enter your name:");if(n){user=n;localStorage.setItem("user",n);updateUser()}}
 function updateUser(){if(user){welcome.textContent="Welcome back, "+user+" 👋";loginBtn.textContent="👤 "+user}}
 updateUser();show();
@@ -63,10 +63,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 http.createServer(async(req,res)=>{
 let u=new URL(req.url,'http://x');
 if(u.pathname=='/api/search'){try{
-let q=u.searchParams.get('q')||'';
-let r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=movie&entity=movie&country=US&limit=24');
-let d=await r.json();
-let out=(d.results||[]).map(x=>({t:x.trackName,c:x.primaryGenreName||'Movie',type:'Movie',y:(x.releaseDate||'').slice(0,4),r:'- ',v:x.previewUrl||'https://media.w3.org/2010/05/video/movie_300.mp4',img:(x.artworkUrl100||'').replace('100x100','300x450'),desc:x.longDescription||x.shortDescription||''}));
+let q=encodeURIComponent(u.searchParams.get('q')||'');
+let urls=['https://v3-cinemeta.strem.io/catalog/movie/top/search='+q+'.json','https://v3-cinemeta.strem.io/catalog/series/top/search='+q+'.json'];
+let all=await Promise.all(urls.map(async x=>{try{let r=await fetch(x);let d=await r.json();return d.metas||[]}catch(e){return[]}}));
+let out=all.flat().slice(0,24).map(x=>({t:x.name,c:(x.genres||['Movie'])[0],type:x.type=='series'?'Series':'Movie',y:x.releaseInfo||'',r:x.imdbRating||'-',img:x.poster||'',desc:x.description||'',yt:(x.trailers&&x.trailers[0]&&x.trailers[0].source)||'',v:''}));
 res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))
 }catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('[]')}}
 if(u.pathname=='/manifest.json'){res.writeHead(200,{'content-type':'application/manifest+json'});return res.end(JSON.stringify({name:'VibeBox',short_name:'VibeBox',start_url:'/',scope:'/',display:'standalone',background_color:'#0b0b10',theme_color:'#e50914',icons:[{src:'https://placehold.co/192x192/e50914/ffffff/png?text=V',sizes:'192x192',type:'image/png',purpose:'any'},{src:'https://placehold.co/512x512/e50914/ffffff/png?text=V',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}))}
