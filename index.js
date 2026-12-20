@@ -50,9 +50,11 @@ try{var r=await fetch("/api/search?q="+encodeURIComponent(s));results=await r.js
 title.textContent="🔍 Results for "+s;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"api")}).join(""):"<p style=padding:14px>No movie found.</p>"}
 catch(e){grid.innerHTML="<p style=padding:14px>Search failed, check internet.</p>"}},600)}
 function toggleList(i,src){var t=(src=="api"?results[i]:movies[i]).t;list=list.includes(t)?list.filter(function(x){return x!=t}):list.concat(t);localStorage.setItem("list",JSON.stringify(list));if(q.value.trim().length>=3)grid.innerHTML=results.map(function(m,j){return card(m,j,"api")}).join("");else show()}
-function openM(i,src){var m=src=="api"?results[i]:movies[i],eps="",player=m.yt?'<iframe src="https://www.youtube.com/embed/'+m.yt+'?autoplay=1" allowfullscreen></iframe>':'<video id=vid controls autoplay playsinline src="'+m.v+'"></video>';
-if(m.type=="Series"){eps="<h3>Episodes</h3>";[1,2,3].forEach(function(e){eps+='<button class=ep>▶ Episode '+e+'</button>'})}
-box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+m.c+'</p><p>'+(m.desc||"")+'</p>'+eps+(m.v?'<a class=btn href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Trailer</a>':"")+'<button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>'}
+async function openM(i,src){var m=src=="api"?results[i]:movies[i];
+box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2><p>⏳ Loading trailer...</p><button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>';
+if(m.id&&!m.yt){try{var r=await fetch("/api/meta?type="+(m.type=="Series"?"series":"movie")+"&id="+m.id);var d=await r.json();m.yt=d.yt;m.desc=d.desc||m.desc}catch(e){}}
+var player=m.yt?'<iframe src="https://www.youtube.com/embed/'+m.yt+'?autoplay=1&playsinline=1" allow="autoplay;encrypted-media" allowfullscreen></iframe>':(m.v?'<video controls autoplay playsinline src="'+m.v+'"></video>':'<p>Trailer not available for this one.</p>');
+box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+m.c+'</p><p>'+(m.desc||"")+'</p>'+(m.v?'<a class=btn href="/download?u='+encodeURIComponent(m.v)+'&name='+encodeURIComponent(m.t)+'.mp4">⬇ Download Trailer</a>':"")+'<button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>'}
 function login(){var n=prompt("Enter your name:");if(n){user=n;localStorage.setItem("user",n);updateUser()}}
 function updateUser(){if(user){welcome.textContent="Welcome back, "+user+" 👋";loginBtn.textContent="👤 "+user}}
 updateUser();show();
@@ -66,9 +68,15 @@ if(u.pathname=='/api/search'){try{
 let q=encodeURIComponent(u.searchParams.get('q')||'');
 let urls=['https://v3-cinemeta.strem.io/catalog/movie/top/search='+q+'.json','https://v3-cinemeta.strem.io/catalog/series/top/search='+q+'.json'];
 let all=await Promise.all(urls.map(async x=>{try{let r=await fetch(x);let d=await r.json();return d.metas||[]}catch(e){return[]}}));
-let out=all.flat().slice(0,24).map(x=>({t:x.name,c:(x.genres||['Movie'])[0],type:x.type=='series'?'Series':'Movie',y:x.releaseInfo||'',r:x.imdbRating||'-',img:x.poster||'',desc:x.description||'',yt:(x.trailers&&x.trailers[0]&&x.trailers[0].source)||'',v:''}));
+let out=all.flat().slice(0,24).map(x=>({id:x.id,t:x.name,c:(x.genres||['Movie'])[0],type:x.type=='series'?'Series':'Movie',y:x.releaseInfo||'',r:x.imdbRating||'-',img:x.poster||'',desc:x.description||'',yt:'',v:''}));
 res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))
 }catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('[]')}}
+if(u.pathname=='/api/meta'){try{
+let r=await fetch('https://v3-cinemeta.strem.io/meta/'+u.searchParams.get('type')+'/'+u.searchParams.get('id')+'.json');
+let d=await r.json();let m=d.meta||{};
+let yt=(m.trailers&&m.trailers[0]&&m.trailers[0].source)||(m.trailerStreams&&m.trailerStreams[0]&&m.trailerStreams[0].ytId)||'';
+res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({yt:yt,desc:m.description||''}))
+}catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('{"yt":""}')}}
 if(u.pathname=='/manifest.json'){res.writeHead(200,{'content-type':'application/manifest+json'});return res.end(JSON.stringify({name:'VibeBox',short_name:'VibeBox',start_url:'/',scope:'/',display:'standalone',background_color:'#0b0b10',theme_color:'#e50914',icons:[{src:'https://placehold.co/192x192/e50914/ffffff/png?text=V',sizes:'192x192',type:'image/png',purpose:'any'},{src:'https://placehold.co/512x512/e50914/ffffff/png?text=V',sizes:'512x512',type:'image/png',purpose:'any maskable'}]}))}
 if(u.pathname=='/sw.js'){res.writeHead(200,{'content-type':'text/javascript'});return res.end("self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))})")}
 if(u.pathname=='/download'){try{let r=await fetch(u.searchParams.get('u'));let b=Buffer.from(await r.arrayBuffer());res.writeHead(200,{'content-type':'video/mp4','content-disposition':'attachment; filename="'+(u.searchParams.get('name')||'movie.mp4')+'"'});return res.end(b)}catch(e){res.writeHead(500);return res.end('Download failed')}}
