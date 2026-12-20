@@ -1,5 +1,7 @@
 import http from 'http';
-const page=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>VibeBox</title><link rel=manifest href=/manifest.json><meta name=theme-color content=#e50914><style>
+const page=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>VibeBox</title><link rel=manifest href=/manifest.json><meta name=theme-color content=#e50914>
+<meta property="og:title" content="VibeBox - Movies & Series"><meta property="og:description" content="Search any movie in the world, watch trailers free"><meta property="og:type" content="website">
+<style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:Arial}
 header{position:sticky;top:0;background:#111;padding:12px;display:flex;gap:8px;align-items:center;z-index:2}
 .logo{font-size:22px;font-weight:bold}.logo span{color:#e50914}
@@ -13,16 +15,23 @@ input{flex:1;padding:11px;border-radius:20px;border:0;background:#222;color:#fff
 #box{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);padding:18px;z-index:5;overflow:auto}
 video,iframe{width:100%;height:220px;border:0;border-radius:12px;background:#000}
 button,a.btn{display:block;text-align:center;background:#e50914;color:#fff;border:0;padding:13px;border-radius:10px;margin:10px 0;text-decoration:none;font-weight:bold;width:100%}
-.close{background:#333}#install,#loginBtn{margin:10px 14px;width:calc(100% - 28px)}#install{display:none}#loginBtn{background:#222}
+.close{background:#333}.wa{background:#25D366;color:#000}
+#install,#loginBtn,#shareBtn{margin:10px 14px;width:calc(100% - 28px)}#install{display:none}#loginBtn{background:#222}#shareBtn{background:#25D366;color:#000}
 </style></head><body>
 <header><div class=logo>Vibe<span>Box</span></div><input id=q placeholder="Search Avengers..." oninput=search()></header>
 <div class=hero><h1>Movies & Series</h1><p id=welcome>Search any movie in the world</p></div>
 <button id=install>📲 Install VibeBox App</button>
+<button id=shareBtn onclick=shareApp()>💬 Share VibeBox to Friends</button>
 <button id=loginBtn onclick=login()>👤 Login</button>
 <div class=cats id=cats></div>
 <h2 id=title>🔥 Trending</h2><div class=grid id=grid><p style=padding:14px>⏳ Loading trending...</p></div><div id=box></div>
 <script>
 var cat="All",user=localStorage.getItem("user")||"",list=JSON.parse(localStorage.getItem("list")||"[]"),results=[],trending=[],timer;
+function shareApp(){var text="🔥 VibeBox - Search any movie in the world, watch trailers free!";var url=location.origin;
+if(navigator.share){navigator.share({title:"VibeBox",text:text,url:url}).catch(function(){})}
+else{window.open("https://wa.me/?text="+encodeURIComponent(text+" "+url))}}
+function shareMovie(t){var text="🎬 "+t+" iko VibeBox, angalia trailer:";var url=location.origin;
+window.open("https://wa.me/?text="+encodeURIComponent(text+" "+url))}
 ["All","Movies","Series","Action","Comedy","Animation","Drama","❤️ My List"].forEach(function(c){cats.innerHTML+='<button class="'+(c=="All"?"on":"")+'" onclick=setCat(this,\\''+c+'\\')>'+c+'</button>'});
 function setCat(b,c){cat=c;q.value="";document.querySelectorAll(".cats button").forEach(function(x){x.className=""});b.className="on";title.textContent=c=="All"?"🔥 Trending":c;results=trending;show()}
 function match(m){if(cat=="All")return 1;if(cat=="Movies")return m.type=="Movie";if(cat=="Series")return m.type=="Series";if(cat=="❤️ My List")return list.includes(m.t);return (m.genres||[]).includes(cat)}
@@ -39,7 +48,7 @@ async function openM(i){var m=results[i];
 box.style.display="block";box.innerHTML='<h2>'+m.t+'</h2><p>⏳ Loading trailer...</p><button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>';
 if(m.id&&!m.yt){try{var r=await fetch("/api/meta?type="+(m.type=="Series"?"series":"movie")+"&id="+m.id);var d=await r.json();m.yt=d.yt;m.desc=d.desc||m.desc}catch(e){}}
 var player=m.yt?'<iframe src="https://www.youtube.com/embed/'+m.yt+'?autoplay=1&playsinline=1" allow="autoplay;encrypted-media" allowfullscreen></iframe>':'<p>Trailer not available for this one.</p>';
-box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+(m.genres||[]).join(", ")+'</p><p>'+(m.desc||"")+'</p><button onclick=toggleList('+i+')>'+(list.includes(m.t)?"❤️ In My List":"🤍 Add to My List")+'</button><button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>'}
+box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+' • '+m.type+' • '+(m.genres||[]).join(", ")+'</p><p>'+(m.desc||"")+'</p><button onclick=toggleList('+i+')>'+(list.includes(m.t)?"❤️ In My List":"🤍 Add to My List")+'</button><button class=wa onclick="shareMovie(\\''+m.t.replace(/'/g,"")+'\\')">💬 Share this Movie</button><button class=close onclick="box.style.display=\\'none\\';box.innerHTML=\\'\\'">Close</button>'}
 function login(){var n=prompt("Enter your name:");if(n){user=n;localStorage.setItem("user",n);updateUser()}}
 function updateUser(){if(user){welcome.textContent="Welcome back, "+user+" 👋";loginBtn.textContent="👤 "+user}}
 updateUser();loadTrending();
