@@ -1,4 +1,5 @@
 import http from 'http';
+let shared=[{t:'ajawa',v:'https://files.catbox.moe/ttqda6.mp4'}];
 const page=`<!doctype html><html><head><meta name=viewport content="width=device-width,initial-scale=1"><title>VibeBox</title><link rel=manifest href=/manifest.json><meta name=theme-color content=#e50914>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font-family:Arial}
@@ -39,48 +40,52 @@ textarea{width:100%;padding:12px;border-radius:10px;border:0;background:#222;col
 <div class=cats id=cats></div>
 <h2 id=title>🔥 Trending</h2><div class=grid id=grid><p style=padding:14px>⏳ Loading...</p></div><div id=box></div>
 <script>
-var cat="All",user=localStorage.getItem("user")||"",list=JSON.parse(localStorage.getItem("list")||"[]"),cont=JSON.parse(localStorage.getItem("cont")||"[]"),ratings=JSON.parse(localStorage.getItem("ratings")||"{}"),comments=JSON.parse(localStorage.getItem("comments")||"{}"),custom=JSON.parse(localStorage.getItem("customFree")||"[]"),cloud=JSON.parse(localStorage.getItem("cloud")||"[]"),results=[],trending=[],uploads=[],timer,cur=null,isAdmin=localStorage.getItem("admin")=="1";
+var cat="All",user=localStorage.getItem("user")||"",list=JSON.parse(localStorage.getItem("list")||"[]"),cont=JSON.parse(localStorage.getItem("cont")||"[]"),ratings=JSON.parse(localStorage.getItem("ratings")||"{}"),comments=JSON.parse(localStorage.getItem("comments")||"{}"),custom=JSON.parse(localStorage.getItem("customFree")||"[]"),cloud=JSON.parse(localStorage.getItem("cloud")||"[]"),sharedList=[],results=[],trending=[],uploads=[],timer,cur=null,isAdmin=localStorage.getItem("admin")=="1";
 function F(t,y,r,id){return{t:t,y:y,r:r,img:"https://archive.org/services/img/"+id,embed:"https://archive.org/embed/"+id,desc:"Gusa play ▶ Full movie, free."}}
 var FREE=[F("Sintel",2010,8.4,"Sintel"),F("Big Buck Bunny",2008,8.1,"BigBuckBunny_124"),F("Elephants Dream",2006,7.5,"ElephantsDream"),F("Night of the Living Dead",1968,7.9,"night_of_the_living_dead"),F("Charade",1963,7.9,"Charade_1963"),F("His Girl Friday",1940,7.8,"his_girl_friday"),F("Plan 9 from Outer Space",1959,4.0,"Plan_9_from_Outer_Space_1959"),F("Nosferatu",1922,7.9,"Nosferatu_most_complete_version_93_mins."),F("The Phantom of the Opera",1925,7.5,"the_phantom_of_the_opera"),F("Steamboat Willie",1928,7.8,"Steamboat_Willie"),F("A Trip to the Moon",1902,8.2,"a-trip-to-the-moon"),F("The General",1926,8.1,"TheGeneral1926"),F("Metropolis",1927,8.3,"Metropolis_1927"),F("The Kid",1921,8.2,"TheKid_1921"),F("Sherlock Jr.",1924,8.2,"SherlockJr"),F("Carnival of Souls",1962,7.0,"CarnivalOfSouls"),F("House on Haunted Hill",1959,6.8,"House_On_Haunted_Hill"),F("The Little Shop of Horrors",1960,6.3,"TheLittleShopOfHorrors")].concat(custom);
+async function syncShared(){
+try{for(var i=0;i<cloud.length;i++){await fetch("/api/shared",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(cloud[i])})}
+var r=await fetch("/api/shared");sharedList=await r.json()}catch(e){}
+loadUploads()}
 function admin(){if(!isAdmin){var p=prompt("👑 Admin password:");if(p!="2540")return alert("Wrong");isAdmin=true;localStorage.setItem("admin","1")}
 var a=prompt("👑 ADMIN\\n1=Add Free Movie\\n2=Add by Link\\n3=Clear Uploads\\n4=Logout");
 if(a=="1"){var t=prompt("Title:");var id=prompt("Archive ID:");if(t&&id){custom.push(F(t,"",8,id));localStorage.setItem("customFree",JSON.stringify(custom));alert("✅ Refresh")}}
 if(a=="2")addByLink();if(a=="3"){cloud=[];localStorage.setItem("cloud","[]");loadUploads()}
 if(a=="4"){isAdmin=false;localStorage.removeItem("admin")}}
 function addByLink(){var t=prompt("Movie title:");if(!t)return;var u=prompt("Video link (.mp4):");if(!u)return;
-cloud.push({t:t,v:u});localStorage.setItem("cloud",JSON.stringify(cloud));loadUploads();alert("✅ Imeingia")}
+cloud.push({t:t,v:u});localStorage.setItem("cloud",JSON.stringify(cloud));syncShared();alert("✅ Imeingia kwa wote!")}
 function db(){return new Promise(function(res){var r=indexedDB.open("vibebox",1);r.onupgradeneeded=function(){r.result.createObjectStore("videos",{keyPath:"t"})};r.onsuccess=function(){res(r.result)}})}
 async function loadUploads(){var local=[];
 try{var d=await db();var tx=d.transaction("videos").objectStore("videos").getAll();await new Promise(function(r){tx.onsuccess=r});
 local=tx.result.map(function(x){return{t:x.t,y:"Mine",r:"-",img:"https://placehold.co/300x450/7c4dff/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:URL.createObjectURL(x.blob),desc:"Uploaded by you 📤"}})}catch(e){}
-uploads=cloud.map(function(x){return{t:x.t,y:"Cloud ☁️",r:"-",img:"https://placehold.co/300x450/00838f/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:x.v,desc:"Cloud ☁️ "+x.v}}).concat(local);renderRows()}
+var seen={},all=[];
+sharedList.concat(cloud).forEach(function(x){if(!seen[x.v]){seen[x.v]=1;all.push(x)}});
+uploads=all.map(function(x){return{t:x.t,y:"Cloud ☁️",r:"-",img:"https://placehold.co/300x450/00838f/ffffff/png?text="+encodeURIComponent(x.t.slice(0,12)),v:x.v,desc:"☁️ Kila mtu anaweza kuwatch"}}).concat(local.filter(function(x){return !all.some(function(y){return y.t==x.t})}));renderRows()}
 async function uploadMovie(input){var f=input.files[0];if(!f)return;var name=prompt("Movie name:",f.name.replace(/\\.[^.]+$/,""))||f.name;
 upBtn.textContent="⏳ Uploading "+name+" to cloud...";
-try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").put({t:name,blob:f})}catch(e){}
-loadUploads();
 try{var r=await fetch("/upload?name="+encodeURIComponent(f.name),{method:"POST",body:f});var url=(await r.text()).trim();
-if(url.startsWith("http")){cloud.push({t:name,v:url});localStorage.setItem("cloud",JSON.stringify(cloud));loadUploads();
-upBtn.textContent="📤 Upload My Movie (Cloud)";prompt("✅ CLOUD IMEFANYA! Copy link utumie marafiki:",url);return}
+if(url.startsWith("http")){cloud.push({t:name,v:url});localStorage.setItem("cloud",JSON.stringify(cloud));await syncShared();
+upBtn.textContent="📤 Upload My Movie (Cloud)";alert("✅ IMEFANYA! Sasa marafiki wote wataiona kwa VibeBox bila link 🎉");return}
 alert("Cloud error: "+url)}catch(e){alert("Cloud error: "+e.message)}
-upBtn.textContent="📤 Upload My Movie (Cloud)";loadUploads()}
+upBtn.textContent="📤 Upload My Movie (Cloud)"}
 async function deleteUpload(t){cloud=cloud.filter(function(x){return x.t!=t});localStorage.setItem("cloud",JSON.stringify(cloud));
 try{var d=await db();d.transaction("videos","readwrite").objectStore("videos").delete(t)}catch(e){}closeBox();loadUploads()}
-function shareApp(){var t="🔥 VibeBox - Free full movies!";if(navigator.share)navigator.share({title:"VibeBox",text:t,url:location.origin}).catch(function(){});else window.open("https://wa.me/?text="+encodeURIComponent(t+" "+location.origin))}
+function shareApp(){var t="🔥 VibeBox - Free movies + my uploads!";if(navigator.share)navigator.share({title:"VibeBox",text:t,url:location.origin}).catch(function(){});else window.open("https://wa.me/?text="+encodeURIComponent(t+" "+location.origin))}
 function shareMovie(t){window.open("https://wa.me/?text="+encodeURIComponent("🎬 "+t+" iko VibeBox: "+location.origin))}
 function premium(){var p=prompt("👑 Premium KSh 199/month\\nM-Pesa:");if(p)alert("✅ Asante "+p)}
 async function notifyMe(){var perm=await Notification.requestPermission();if(perm=="granted")new Notification("🔔 VibeBox Alerts ON")}
 ["All","Movies","Series","Action","Comedy","Animation","Drama","❤️ My List"].forEach(function(c){cats.innerHTML+='<button class="'+(c=="All"?"on":"")+'" onclick=setCat(this,\\''+c+'\\')>'+c+'</button>'});
 function setCat(b,c){cat=c;q.value="";document.querySelectorAll(".cats button").forEach(function(x){x.className=""});b.className="on";title.textContent=c=="All"?"🔥 Trending":c;results=trending;show()}
 function match(m){if(cat=="All")return 1;if(cat=="Movies")return m.type=="Movie";if(cat=="Series")return m.type=="Series";if(cat=="❤️ My List")return list.includes(m.t);return (m.genres||[]).includes(cat)}
-function card(m,i,src){var tag=src=="f"?'<span class=tag>FREE FULL</span>':src=="u"?'<span class=tag style=background:#7c4dff;color:#fff>MY UPLOAD</span>':'<span class=heart onclick="event.stopPropagation();toggleList('+i+',\\''+src+'\\')">'+(list.includes(m.t)?"❤️":"🤍")+'</span>';
+function card(m,i,src){var tag=src=="f"?'<span class=tag>FREE FULL</span>':src=="u"?'<span class=tag style=background:#7c4dff;color:#fff>UPLOAD</span>':'<span class=heart onclick="event.stopPropagation();toggleList('+i+',\\''+src+'\\')">'+(list.includes(m.t)?"❤️":"🤍")+'</span>';
 return '<div class=card>'+tag+'<div onclick=openM('+i+',\\''+src+'\\') style=padding:0><img loading=lazy src="'+m.img+'" onerror="this.src=\\'https://placehold.co/300x450/333/ffffff/png?text=Movie\\'"><div>'+m.t+'<br><span class=rate>★ '+m.r+'</span> '+m.y+'</div></div></div>'}
 function show(){grid.innerHTML=results.map(function(m,i){return match(m)?card(m,i,"r"):""}).join("")||"<p style=padding:14px>Nothing here.</p>";renderRows()}
 function renderRows(){
-uploadBox.innerHTML=uploads.length?'<h2>📤 My Uploads</h2><div class=row>'+uploads.map(function(m,i){return card(m,i,"u")}).join("")+'</div>':"";
+uploadBox.innerHTML=uploads.length?'<h2>📤 Uploads za Wote</h2><div class=row>'+uploads.map(function(m,i){return card(m,i,"u")}).join("")+'</div>':"";
 freeBox.innerHTML='<h2>🎬 Free Full Movies ('+FREE.length+')</h2><div class=row>'+FREE.map(function(m,i){return card(m,i,"f")}).join("")+'</div>';
 continueBox.innerHTML=cont.length?'<h2>▶ Continue Watching</h2><div class=row>'+cont.map(function(m,i){return card(m,i,"c")}).join("")+'</div>':"";
 topBox.innerHTML=trending.length?'<h2>🏆 Top 10 Today</h2><div class=row>'+trending.slice(0,10).map(function(m,i){return '<div><div class=num>'+(i+1)+'</div>'+card(m,i,"t")+'</div>'}).join("")+'</div>':""}
-async function loadTrending(){renderRows();loadUploads();try{var r=await fetch("/api/trending");trending=await r.json();results=trending;show()}catch(e){}}
+async function loadTrending(){renderRows();syncShared();try{var r=await fetch("/api/trending");trending=await r.json();results=trending;show()}catch(e){}}
 function search(){clearTimeout(timer);var s=q.value.trim();if(s.length<3){title.textContent="🔥 Trending";results=trending;show();return}
 title.textContent="🔍 Searching "+s+"...";timer=setTimeout(async function(){try{var r=await fetch("/api/search?q="+encodeURIComponent(s));results=await r.json();
 title.textContent="🔍 Results for "+s;grid.innerHTML=results.length?results.map(function(m,i){return card(m,i,"r")}).join(""):"<p style=padding:14px>No movie found.</p>"}catch(e){}},600)}
@@ -95,7 +100,7 @@ var epHtml=eps.length?'<h3>📺 Episodes ('+eps.length+')</h3>'+eps.slice(0,30).
 var my=ratings[m.t]||0,stars=[1,2,3,4,5].map(function(n){return '<span onclick=rate('+n+')>'+(n<=my?"⭐":"☆")+'</span>'}).join("");
 var com=(comments[m.t]||[]).map(function(c){return '<p>💬 '+c+'</p>'}).join("");
 box.innerHTML='<h2>'+m.t+'</h2>'+player+'<p>★ '+m.r+' • '+m.y+'</p><p>'+(m.desc||"")+'</p>'+epHtml+
-(src=="u"?'<button style=background:#c62828 onclick="deleteUpload(cur.t)">🗑 Delete</button>':"")+
+(src=="u"&&isAdmin?'<button style=background:#c62828 onclick="deleteUpload(cur.t)">🗑 Delete</button>':"")+
 '<h3>Rate this movie</h3><div class=stars>'+stars+'</div>'+com+
 '<textarea id=comBox placeholder="Write a comment..."></textarea><button onclick=addComment()>💬 Post Comment</button>'+
 '<button class=wa onclick="shareMovie(cur.t)">💬 Share</button><button class=close onclick=closeBox()>Close</button>'}
@@ -112,6 +117,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");
 function map(x){return{id:x.id,t:x.name,c:(x.genres||['Movie'])[0],genres:x.genres||[],type:x.type=='series'?'Series':'Movie',y:x.releaseInfo||'',r:x.imdbRating||'-',img:x.poster||'',desc:x.description||'',yt:''}}
 http.createServer(async(req,res)=>{
 let u=new URL(req.url,'http://x');
+if(u.pathname=='/api/shared'&&req.method=='GET'){res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(shared))}
+if(u.pathname=='/api/shared'&&req.method=='POST'){let b='';for await(let c of req)b+=c;try{let x=JSON.parse(b);
+if(x.t&&x.v&&x.v.startsWith('http')&&!shared.some(s=>s.v==x.v))shared.unshift(x)}catch(e){}
+res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(shared))}
 if(u.pathname=='/upload'&&req.method=='POST'){try{
 let chunks=[];for await(let c of req)chunks.push(c);let buf=Buffer.concat(chunks);
 let fd=new FormData();fd.append('reqtype','fileupload');
