@@ -32,7 +32,7 @@ function match(m){if(cat=="All")return 1;if(cat=="Movies")return m.type=="Movie"
 function card(m,i){return '<div class=card><span class=heart onclick="event.stopPropagation();toggleList('+i+')"> '+(list.includes(m.t)?"❤️":"🤍")+'</span><div onclick=openM('+i+') style=padding:0><img loading=lazy src="'+m.img+'"><div>'+m.t+'<br><span class=rate>★ '+m.r+'</span> '+m.y+'<br>'+m.type+' • '+m.c+'</div></div></div>'}
 function getFiltered(){return results.filter(function(m){return match(m)})}
 function show(){var f=getFiltered();var h=f.slice(0,shown).map(function(m){var i=results.indexOf(m);return card(m,i)}).join("");grid.innerHTML=h||"<p style=padding:14px>Nothing here yet. Gusa 🤍 kuongeza.</p>";loadMore.style.display=f.length>shown?"block":"none"}
-function loadMore(){shown+=30;show();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})}
+function loadMore(){shown+=30;show()}
 async function loadTrending(){try{var r=await fetch("/api/trending");trending=await r.json();results=trending;show()}catch(e){grid.innerHTML="<p style=padding:14px>Failed to load, refresh.</p>"}}
 function search(){clearTimeout(timer);var s=q.value.trim();if(s.length<3){title.textContent="🔥 Trending";results=trending;shown=30;show();return}
 title.textContent="🔍 Searching "+s+"...";timer=setTimeout(async function(){
@@ -57,9 +57,9 @@ http.createServer(async(req,res)=>{
 let u=new URL(req.url,'http://x');
 if(u.pathname=='/api/trending'||u.pathname=='/api/search'){try{
 let q=u.searchParams.get('q');
-let urls=q?['https://v3-cinemeta.strem.io/catalog/movie/top/search='+encodeURIComponent(q)+'.json','https://v3-cinemeta.strem.io/catalog/series/top/search='+encodeURIComponent(q)+'.json']:['https://v3-cinemeta.strem.io/catalog/movie/top.json','https://v3-cinemeta.strem.io/catalog/series/top.json','https://v3-cinemeta.strem.io/catalog/movie/popular.json','https://v3-cinemeta.strem.io/catalog/series/popular.json'];
+let urls=q?['https://v3-cinemeta.strem.io/catalog/movie/top/search='+encodeURIComponent(q)+'.json','https://v3-cinemeta.strem.io/catalog/series/top/search='+encodeURIComponent(q)+'.json']:['https://v3-cinemeta.strem.io/catalog/movie/top.json','https://v3-cinemeta.strem.io/catalog/series/top.json'];
 let all=await Promise.all(urls.map(async x=>{try{let r=await fetch(x);let d=await r.json();return d.metas||[]}catch(e){return[]}}));
-let out=q?all.flat().slice(0,100).map(map):all.flat().slice(0,120).map(map);
+let out=q?all.flat().slice(0,60).map(map):all.flat().slice(0,120).map(map);
 res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))
 }catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('[]')}}
 if(u.pathname=='/api/meta'){try{
