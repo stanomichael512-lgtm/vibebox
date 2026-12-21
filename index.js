@@ -59,7 +59,7 @@ if(u.pathname=='/api/trending'||u.pathname=='/api/search'){try{
 let q=u.searchParams.get('q');
 let urls=q?['https://v3-cinemeta.strem.io/catalog/movie/top/search='+encodeURIComponent(q)+'.json','https://v3-cinemeta.strem.io/catalog/series/top/search='+encodeURIComponent(q)+'.json']:['https://v3-cinemeta.strem.io/catalog/movie/top.json','https://v3-cinemeta.strem.io/catalog/series/top.json','https://v3-cinemeta.strem.io/catalog/movie/popular.json','https://v3-cinemeta.strem.io/catalog/series/popular.json'];
 let all=await Promise.all(urls.map(async x=>{try{let r=await fetch(x);let d=await r.json();return d.metas||[]}catch(e){return[]}}));
-let out=q?all.flat().slice(0,100).map(map):all.flat().slice(0,300).map(map);
+let out=q?all.flat().slice(0,100).map(map):all.flat().slice(0,120).map(map);
 res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify(out))
 }catch(e){res.writeHead(200,{'content-type':'application/json'});return res.end('[]')}}
 if(u.pathname=='/api/meta'){try{
